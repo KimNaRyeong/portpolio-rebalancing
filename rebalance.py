@@ -13,6 +13,17 @@ CONFIG_PATH = Path("config.json")
 STATE_PATH = Path("state.json")
 
 
+def read_float(prompt: str, default: float | None = None) -> float:
+    while True:
+        raw = input(prompt).strip()
+        if not raw and default is not None:
+            return default
+        try:
+            return float(raw.replace(",", ""))
+        except ValueError:
+            print(f"숫자로 입력해주세요 (입력값: '{raw}')")
+
+
 def run_config_wizard(existing: list[Target] | None) -> list[Target]:
     print("목표 종목/비중을 설정합니다. 완료하려면 티커에 빈 값을 입력하세요.")
     targets: list[Target] = []
@@ -23,7 +34,7 @@ def run_config_wizard(existing: list[Target] | None) -> list[Target]:
         name = input("표시 이름: ").strip()
         market = input("시장 (US/KR/CRYPTO): ").strip().upper()
         unit = "fractional" if market == "CRYPTO" else "integer"
-        weight = float(input("목표 비중 (0~1, 예: 0.3): ").strip())
+        weight = read_float("목표 비중 (0~1, 예: 0.3): ")
         targets.append(Target(ticker=ticker, market=market, name=name, weight=weight, unit=unit))
 
     while True:
@@ -33,36 +44,33 @@ def run_config_wizard(existing: list[Target] | None) -> list[Target]:
         except ValueError as e:
             print(f"오류: {e}. 비중을 다시 확인해주세요.")
             for t in targets:
-                t.weight = float(input(f"{t.name} 목표 비중 재입력: ").strip())
+                t.weight = read_float(f"{t.name} 목표 비중 재입력: ")
     return targets
 
 
 def prompt_seed_money(previous: float | None) -> float:
     default_text = f" (Enter=이전 값 {previous:,.0f}원 유지)" if previous is not None else ""
-    raw = input(f"현재 총 seed money(원){default_text}: ").strip()
-    if not raw and previous is not None:
-        return previous
-    return float(raw.replace(",", ""))
+    return read_float(f"현재 총 seed money(원){default_text}: ", default=previous)
 
 
 def resolve_price_krw(target: Target, fx_rate: float | None) -> float:
     native = fetch_last_close(target.ticker)
     price = get_price_krw(target, native, fx_rate)
     if price is not None:
-        confirm = input(f"{target.name} 현재가: {price:,.0f}원. 맞나요? (Enter=예, 값 입력=수정): ").strip()
-        if not confirm:
-            return price
-        return float(confirm.replace(",", ""))
-    manual = input(f"{target.name} 가격 조회 실패. 직접 입력(원): ").strip()
-    return float(manual.replace(",", ""))
+        return read_float(
+            f"{target.name} 현재가: {price:,.0f}원. 맞나요? (Enter=예, 값 입력=수정): ",
+            default=price,
+        )
+    return read_float(f"{target.name} 가격 조회 실패. 직접 입력(원): ")
 
 
 def prompt_current_holdings(targets: list[Target], recorded: dict[str, float]) -> dict[str, float]:
     holdings = {}
     for t in targets:
         recorded_qty = recorded.get(t.ticker, 0)
-        raw = input(f"{t.name} 실제 보유수량 (Enter={recorded_qty} 유지): ").strip()
-        holdings[t.ticker] = float(raw) if raw else recorded_qty
+        holdings[t.ticker] = read_float(
+            f"{t.name} 실제 보유수량 (Enter={recorded_qty} 유지): ", default=recorded_qty
+        )
     return holdings
 
 
@@ -102,7 +110,7 @@ def main() -> None:
         return
 
     if choice == "직접조정":
-        final_holdings = {t.ticker: float(input(f"{t.name} 최종 보유수량: ").strip()) for t in targets}
+        final_holdings = {t.ticker: read_float(f"{t.name} 최종 보유수량: ") for t in targets}
     else:
         final_holdings = target_holdings
 
