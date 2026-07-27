@@ -50,7 +50,8 @@ def allocate(
             share_of_leftover = (t.weight / total_crypto_weight) if total_crypto_weight > 0 else 0
             final_value = crypto_target_value[t.ticker] + leftover * share_of_leftover
             result[t.ticker] = final_value / prices_krw[t.ticker]
-        leftover = 0.0
+        if total_crypto_weight > 0:
+            leftover = 0.0
 
     return result, leftover
 

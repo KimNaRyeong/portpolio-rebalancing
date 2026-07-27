@@ -72,6 +72,19 @@ def test_compute_diff_treats_missing_current_holding_as_zero():
     assert diff == {"TSLA": 1}
 
 
+def test_allocate_does_not_swallow_leftover_when_all_crypto_weights_are_zero():
+    targets = [
+        Target(ticker="A", market="KR", name="A", weight=1.0, unit="integer"),
+        Target(ticker="BTC-USD", market="CRYPTO", name="BTC", weight=0.0, unit="fractional"),
+    ]
+    prices = {"A": 500_000, "BTC-USD": 100_000_000}
+
+    holdings, leftover = allocate(targets, prices, total_krw=900_000)
+
+    assert holdings["A"] == 1
+    assert leftover == 400_000.0
+
+
 def test_allocate_raises_on_non_positive_stock_price():
     targets = [Target(ticker="TSLA", market="US", name="Tesla", weight=0.6, unit="integer")]
     prices = {"TSLA": 0}

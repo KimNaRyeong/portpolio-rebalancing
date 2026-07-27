@@ -33,9 +33,18 @@ def run_config_wizard(existing: list[Target] | None) -> list[Target]:
             break
         name = input("표시 이름: ").strip()
         market = input("시장 (US/KR/CRYPTO): ").strip().upper()
+        while market not in ("US", "KR", "CRYPTO"):
+            market = input("US, KR, CRYPTO 중 하나로 입력해주세요: ").strip().upper()
         unit = "fractional" if market == "CRYPTO" else "integer"
         weight = read_float("목표 비중 (0~1, 예: 0.3): ")
         targets.append(Target(ticker=ticker, market=market, name=name, weight=weight, unit=unit))
+
+    if not targets:
+        if existing is not None:
+            print("입력된 종목이 없어 기존 설정을 유지합니다.")
+            return existing
+        print("최소 1개 종목이 필요합니다. 처음부터 다시 입력해주세요.")
+        return run_config_wizard(existing)
 
     while True:
         try:
@@ -86,6 +95,12 @@ def main() -> None:
     state = load_state(STATE_PATH)
     previous_seed = state.last_seed_money_krw if state else None
     recorded_holdings = state.holdings if state else {}
+
+    orphaned = set(recorded_holdings) - {t.ticker for t in targets}
+    if orphaned:
+        print("\n⚠ 목표 목록에서 제외됐지만 보유 기록이 남아있는 종목이 있습니다 (직접 매도 여부를 확인하세요):")
+        for ticker in sorted(orphaned):
+            print(f"  - {ticker}: {recorded_holdings[ticker]}주(개) 기록됨")
 
     total_krw = prompt_seed_money(previous_seed)
 
