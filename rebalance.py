@@ -27,6 +27,8 @@ def read_float(prompt: str, default: float | None = None) -> float:
 
 def prompt_direct_entry() -> Target:
     ticker = input("티커 직접 입력 (예: TSLA, 069500.KS, BTC-USD): ").strip()
+    while not ticker:
+        ticker = input("티커를 입력해주세요: ").strip()
     name = input("표시 이름: ").strip()
     market = input("시장 (US/KR/CRYPTO): ").strip().upper()
     while market not in ("US", "KR", "CRYPTO"):
@@ -47,7 +49,7 @@ def search_and_pick_target(index: int) -> Target | None:
 
         while True:
             for i, c in enumerate(candidates, start=1):
-                print(f"  {i}) {c['ticker']} - {c['name']} ({c['market']})")
+                print(f"  {i}) {c['ticker']} - {c['name']} ({c['market']}, {c['exchange']})")
             print("  0) 직접 티커 입력")
 
             choice = input("번호를 선택하세요 (Enter=다시 검색): ").strip()

@@ -31,4 +31,10 @@ def _to_candidate(quote: dict) -> dict:
         market = "US"
 
     unit = "fractional" if market == "CRYPTO" else "integer"
-    return {"ticker": ticker, "name": name, "market": market, "unit": unit}
+    return {
+        "ticker": ticker,
+        "name": name,
+        "market": market,
+        "unit": unit,
+        "exchange": quote.get("exchange"),
+    }

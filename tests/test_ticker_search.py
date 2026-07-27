@@ -46,7 +46,13 @@ def test_search_tickers_infers_crypto_market_from_quote_type():
         results = search_tickers("test")
 
     assert results == [
-        {"ticker": "BTC-USD", "name": "Bitcoin USD", "market": "CRYPTO", "unit": "fractional"}
+        {
+            "ticker": "BTC-USD",
+            "name": "Bitcoin USD",
+            "market": "CRYPTO",
+            "unit": "fractional",
+            "exchange": "CCC",
+        }
     ]
 
 
@@ -57,7 +63,13 @@ def test_search_tickers_defaults_to_us_market_for_other_exchanges():
         results = search_tickers("test")
 
     assert results == [
-        {"ticker": "TSLA", "name": "Tesla, Inc.", "market": "US", "unit": "integer"}
+        {
+            "ticker": "TSLA",
+            "name": "Tesla, Inc.",
+            "market": "US",
+            "unit": "integer",
+            "exchange": "NMS",
+        }
     ]
 
 
