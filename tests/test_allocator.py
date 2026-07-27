@@ -1,3 +1,5 @@
+import pytest
+
 from portfolio.models import Target
 from portfolio.allocator import allocate, compute_diff
 
@@ -68,3 +70,11 @@ def test_compute_diff_treats_missing_current_holding_as_zero():
     diff = compute_diff(target_holdings, current_holdings)
 
     assert diff == {"TSLA": 1}
+
+
+def test_allocate_raises_on_non_positive_stock_price():
+    targets = [Target(ticker="TSLA", market="US", name="Tesla", weight=0.6, unit="integer")]
+    prices = {"TSLA": 0}
+
+    with pytest.raises(ValueError, match="invalid price for TSLA"):
+        allocate(targets, prices, total_krw=800_000)

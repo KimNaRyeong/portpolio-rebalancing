@@ -9,6 +9,14 @@ def allocate(
     crypto_targets = [t for t in targets if t.unit == "fractional"]
     stock_targets = [t for t in targets if t.unit == "integer"]
 
+    # Validate prices for all targets
+    for t in stock_targets:
+        if prices_krw[t.ticker] <= 0:
+            raise ValueError(f"invalid price for {t.ticker}: {prices_krw[t.ticker]}")
+    for t in crypto_targets:
+        if prices_krw[t.ticker] <= 0:
+            raise ValueError(f"invalid price for {t.ticker}: {prices_krw[t.ticker]}")
+
     crypto_target_value = {t.ticker: total_krw * t.weight for t in crypto_targets}
     stock_budget = total_krw - sum(crypto_target_value.values())
 
