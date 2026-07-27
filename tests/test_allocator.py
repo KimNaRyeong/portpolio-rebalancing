@@ -30,7 +30,7 @@ def test_allocate_carries_over_when_expensive_asset_unaffordable():
     assert leftover == 140_000.0
 
 
-def test_allocate_lets_crypto_absorb_integer_rounding_leftover():
+def test_allocate_gives_crypto_only_the_budget_remaining_after_stocks_compete_fairly():
     targets = [
         Target(ticker="TSLA", market="US", name="Tesla", weight=0.6, unit="integer"),
         Target(ticker="KODEX", market="KR", name="KODEX 200", weight=0.2, unit="integer"),
@@ -40,7 +40,7 @@ def test_allocate_lets_crypto_absorb_integer_rounding_leftover():
 
     holdings, leftover = allocate(targets, prices, total_krw=800_000)
 
-    assert holdings == {"TSLA": 2, "KODEX": 0, "BTC-USD": 0.002}
+    assert holdings == {"TSLA": 2, "KODEX": 1, "BTC-USD": 0.001}
     assert leftover == 0.0
 
 
@@ -91,3 +91,29 @@ def test_allocate_raises_on_non_positive_stock_price():
 
     with pytest.raises(ValueError, match="invalid price for TSLA"):
         allocate(targets, prices, total_krw=800_000)
+
+
+def test_allocate_prefers_extra_stock_share_over_forcing_crypto_to_absorb_large_leftover():
+    targets = [
+        Target(ticker="TSLA", market="US", name="Tesla", weight=0.8, unit="integer"),
+        Target(ticker="BTC-USD", market="CRYPTO", name="BTC", weight=0.2, unit="fractional"),
+    ]
+    prices = {"TSLA": 420_000, "BTC-USD": 100_000_000}
+
+    holdings, leftover = allocate(targets, prices, total_krw=1_000_000)
+
+    assert holdings == {"TSLA": 2, "BTC-USD": 0.0016}
+    assert leftover == 0.0
+
+
+def test_allocate_carries_over_leftover_when_crypto_already_at_target_and_stock_unaffordable():
+    targets = [
+        Target(ticker="EXPENSIVE", market="US", name="Expensive", weight=0.9, unit="integer"),
+        Target(ticker="BTC-USD", market="CRYPTO", name="BTC", weight=0.1, unit="fractional"),
+    ]
+    prices = {"EXPENSIVE": 1_000_000, "BTC-USD": 100}
+
+    holdings, leftover = allocate(targets, prices, total_krw=200_000)
+
+    assert holdings == {"EXPENSIVE": 0, "BTC-USD": 200}
+    assert leftover == 180_000.0
