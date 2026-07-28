@@ -71,9 +71,7 @@ def search_and_pick_target(index: int) -> Target | None:
             )
 
 
-def run_config_wizard(existing: list[Target] | None) -> list[Target]:
-    print("목표 종목/비중을 설정합니다. 완료하려면 검색어에 빈 값을 입력하세요.")
-    targets: list[Target] = []
+def add_targets_interactively(targets: list[Target]) -> None:
     while True:
         target = search_and_pick_target(len(targets) + 1)
         if target is None:
@@ -81,6 +79,12 @@ def run_config_wizard(existing: list[Target] | None) -> list[Target]:
         weight_percent = read_float(f"{target.name} 목표 비중 (%, 예: 30): ")
         target.weight = weight_percent / 100
         targets.append(target)
+
+
+def run_config_wizard(existing: list[Target] | None) -> list[Target]:
+    print("목표 종목/비중을 설정합니다. 완료하려면 검색어에 빈 값을 입력하세요.")
+    targets: list[Target] = []
+    add_targets_interactively(targets)
 
     if not targets:
         if existing is not None:
@@ -96,6 +100,9 @@ def run_config_wizard(existing: list[Target] | None) -> list[Target]:
         except ValueError:
             total_percent = sum(t.weight for t in targets) * 100
             print(f"오류: 목표 비중 합계가 100%가 아닙니다 (현재 합계: {total_percent:.1f}%). 다시 확인해주세요.")
+            add_more = input("빠뜨린 종목을 추가하시겠어요? (y/N): ").strip().lower()
+            if add_more == "y":
+                add_targets_interactively(targets)
             for t in targets:
                 t.weight = read_float(f"{t.name} 목표 비중 재입력 (%, 예: 30): ") / 100
     return targets
@@ -163,12 +170,18 @@ def main() -> None:
     print(format_recommendation_table(targets, diff, prices_krw))
     print(format_leftover(leftover))
 
-    choice = input("\n이 추천대로 실행하셨나요? (실행함/직접조정/취소): ").strip()
-    if choice == "취소":
+    print("\n1) 실행함  2) 직접조정  3) 취소")
+    while True:
+        choice = input("선택: ").strip()
+        if choice in ("1", "2", "3"):
+            break
+        print("1, 2, 3 중 하나를 입력해주세요.")
+
+    if choice == "3":
         print("변경사항을 저장하지 않았습니다.")
         return
 
-    if choice == "직접조정":
+    if choice == "2":
         final_holdings = {t.ticker: read_float(f"{t.name} 최종 보유수량: ") for t in targets}
     else:
         final_holdings = target_holdings
